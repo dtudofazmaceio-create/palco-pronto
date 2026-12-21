@@ -518,7 +518,7 @@ body.nocult .cult{display:none!important}
     <div class="side-foot">
       <div class="mini-prog"><div class="row1"><span id="sideProgLbl">Processo ativo</span><span id="sideProgTxt">0%</span></div><div class="bar"><div id="sideProg" style="width:0"></div></div></div>
       <button class="btn ghost sm hide" id="installSide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Instalar no computador</button>
-      <div class="ver"><span>Versão 4.0</span><span>03/12/2026</span></div>
+      <div class="ver"><span>Versão 4.1</span><span>03/12/2026</span></div>
     </div>
   </aside>
   <div class="main">
@@ -1612,7 +1612,7 @@ function buildReleasePDF(){pidSet();const {jsPDF}=window.jspdf;const doc=new jsP
 function dataText(){const p=P();return [`Nome da atração: ${p.atracao||""}`,`Categoria: ${p.categoria||""}${(p.generos||[]).length?" ("+p.generos.join(", ")+")":""}`,p.tipo!=="PF"?`Razão social: ${p.razao||""}\nCNPJ: ${p.cnpj||""}`:null,`Nome: ${p.nome||""}`,`CPF: ${p.cpf||""}`,`RG: ${p.rg||""} ${p.orgao||""}`,`PIS: ${p.pis||""}`,`Endereço: ${[p.endereco,p.bairro,p.cidade,p.uf,p.cep].filter(Boolean).join(", ")}`,`Telefone: ${p.telefone||""}`,`E-mail: ${p.email||""}`,`Redes: ${p.redes||""}`,`Integrantes: ${p.integrantes||""}`,`Banco: ${p.banco||""} Ag ${p.agencia||""} Conta ${p.conta||""} PIX ${p.pix||""}`].filter(Boolean).join("\n")}
 // ---------- ZIP ----------
 const f0=fs=>fs.some(f=>f.sig);
-const sigName=f=>!f.sig?"":Array.isArray(f.docs)&&f.docs.length===1?(DOCDEFS.find(x=>x.id===f.docs[0])||{}).file+"-ASSINADO":"Formularios-ASSINADOS";
+const sigName=f=>!f.sig?"":f.signame?f.signame:Array.isArray(f.docs)&&f.docs.length===1&&DOCDEFS.find(x=>x.id===f.docs[0])?DOCDEFS.find(x=>x.id===f.docs[0]).file+"-ASSINADO":"Formularios-ASSINADOS";
 const sigTitle=fs=>fs.filter(f=>f.sig).map(f=>Array.isArray(f.docs)?f.docs.map(id=>(DOCDEFS.find(x=>x.id===id)||{}).title).join(" + ")+" – assinado":"Formulário assinado").join("; ");
 // ---------- IDENTIDADE VISUAL DOS PDFs + PACOTE 100% PDF ----------
 const PID={v:[91,33,182],v2:[124,58,237],p:[219,39,119],ink:[33,29,48],mut:[112,106,135],soft:[247,243,254],line:[228,220,242]};
@@ -2277,7 +2277,9 @@ async function pdfScan(file){const buf=new Uint8Array(await file.arrayBuffer());
   const hit=DOCDEFS.filter(d=>nm.includes(d.file.toLowerCase()));if(hit.length){inside=hit.map(d=>d.id);how="nome"}
   else if(/formularios-para-assinar/.test(nm)&&mem.meta.comboLast){inside=mem.meta.comboLast.ids.slice();how="nome"}}
  const pages=(text.match(/\/Type\s*\/Page(?![a-zA-Z])/g)||[]).length;
- return{signed,inside,how,pages}}
+ const mg=text.match(/palcopronto-docs:([A-Za-z0-9_-]+):([a-z0-9,-]+)/);let gen=mg?{pid:mg[1],ids:mg[2].split(",").filter(Boolean),how:"auto"}:null;
+ if(!gen){const nm2=file.name.toLowerCase();const last=mem.meta.genLast;if(/documentos-para-assinar/.test(nm2)&&last)gen={pid:last.pid,ids:last.ids.slice(),how:"nome"}}
+ return{signed,inside,how,pages,gen}}
 async function pdfMarker(file){return(await pdfScan(file)).inside}
 // importação de um ou vários PDFs assinados
 const TITLE_SHORT=id=>({ficha:"Ficha de inscrição",aceite:"Declaração de aceitação",menor:"Declaração que não emprega menor",conf:"Declaração de confidencialidade",exclu:"Contrato de exclusividade",proc:"Procuração"})[id]||id;
@@ -2752,16 +2754,48 @@ function renderGenForms(){const box=$("genForms");const fm=isFmac();$("fmacForms
   <div class="act"><button class="btn sm outline c-red" id="declAll">${ic("pdf","sm")}Todas em um PDF</button></div></div>
   ${req.length?`<div class="list" style="margin:0">${req.map(item).join("")}</div>`:`<div class="notice info">${ic("info")}<div>O checklist deste processo não pede declarações. Se o edital pedir, use as opções abaixo ou <a href="#documentos">edite o checklist</a>.</div></div>`}</div>
   <div class="card"><div class="card-h"><div class="ic c-slate">${ic("layers")}</div><div><h2>Outros modelos disponíveis</h2><p>Documentos que prefeituras, órgãos e empresas privadas costumam pedir. Use se o edital ou o contratante pedir.</p></div></div><div class="list" style="margin:0">${other.map(item).join("")||`<div class="item"><div class="muted">Todos os modelos já estão no checklist.</div></div>`}</div></div>
-  <div class="card"><div class="card-h"><div class="ic c-pink">${ic("pen")}</div><div><h2>Como assinar</h2><p>Assinatura digital gratuita pelo gov.br, válida em todo o país.</p></div></div>
-  <ol class="howto"><li>Clique em <b>PDF</b> (ou em <b>Todas em um PDF</b> para assinar de uma vez).</li><li>Acesse <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> e entre com sua conta gov.br (nível prata ou ouro).</li><li>Assine, baixe o arquivo assinado e anexe no item correspondente em <a href="#documentos">Checklist de documentos</a>.</li></ol></div>`;
+  ${genSignCard(rows,inProc)}`;
  const run=(b,fn)=>tplRun(b,fn);
  box.querySelectorAll("[data-dw]").forEach(b=>b.onclick=()=>run(b,async()=>saveFile(declFile(b.dataset.dw)+".docx",await declDocx(b.dataset.dw))));
  box.querySelectorAll("[data-dp]").forEach(b=>b.onclick=()=>run(b,async()=>saveFile(declFile(b.dataset.dp)+".pdf",await declPdf(b.dataset.dp))));
  box.querySelectorAll("[data-da]").forEach(b=>b.onclick=()=>run(b,async()=>declAttach(b.dataset.da)));
  box.querySelectorAll("[data-dadd]").forEach(b=>b.onclick=async()=>{const x=PROC();x.checklist=[...new Set([...(x.checklist||[]),b.dataset.dadd])];await put("editais",x.id,x);toast("Incluída no checklist");renderAll()});
- $("declAll").onclick=ev=>run(ev.currentTarget,async()=>{const ids=req.length?req.map(d=>d.id):[];if(!ids.length){toast("Nenhuma declaração exigida neste processo");return}
-  const {PDFDocument}=window.PDFLib;const out=await PDFDocument.create();for(const id of ids){const src=await PDFDocument.load(await (await declPdf(id)).arrayBuffer());(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
-  out.setTitle("Declarações – "+procNome(PROC()));saveFile(`Declaracoes-para-assinar-${procArq()}.pdf`,new Blob([await out.save()],{type:"application/pdf"}))})}
+ $("declAll").onclick=ev=>run(ev.currentTarget,async()=>{const ids=req.length?req.map(d=>d.id):[];if(!ids.length){toast("Nenhuma declaração exigida neste processo");return}await genComboSave(ids)});
+ bindGenSign(box,rows)}
+// ---------- ASSINAR TUDO DE UMA VEZ (qualquer processo) ----------
+const genPid=()=>String((PROC()||{}).id||"").replace(/[^A-Za-z0-9_-]/g,"");
+const genSigned=id=>((mem.docs[id]||{}).files||[]).some(f=>f.sig);
+function genSignCard(rows,inProc){const pid=genPid();const saved=(mem.meta.genPick||{})[pid];
+ const cand=rows.filter(d=>inProc.has(d.id)||(saved||[]).includes(d.id));
+ const chips=cand.map(d=>{const on=saved?saved.includes(d.id):!genSigned(d.id);return`<label title="${esc(d.t)}"><input type="checkbox" value="${d.id}" ${on?"checked":""}>${esc(d.t.replace(/^Declaração (de |que )?/,"").replace(/^./,c=>c.toUpperCase()))}${genSigned(d.id)?" ✓":""}</label>`}).join("");
+ const last=mem.meta.genLast&&mem.meta.genLast.pid===pid?mem.meta.genLast:null;
+ return`<div class="card"><div class="card-h"><div class="ic c-teal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v6c0 4.6 3.2 7.9 7.5 9 4.3-1.1 7.5-4.4 7.5-9V6z"/><path d="m9 12 2 2 4-4"/></svg></div><div><h2>Assinar tudo de uma vez</h2><p>Junte os documentos num único PDF e assine uma vez só no gov.br. A assinatura vale para todas as páginas e o sistema anexa o PDF assinado em cada item do checklist.</p></div></div>
+  <div class="steps-mini">
+   <div class="sm-step"><span class="sm-n">1</span><div><b>Escolha os documentos</b>${cand.length?`<div class="chips" id="genPick" style="margin-top:8px">${chips}</div><div class="muted small" style="margin-top:6px">✓ = já tem PDF assinado anexado.</div>`:`<p class="muted small" style="margin:2px 0 0">Este processo não pede declarações. Use <b>Exigir</b> nos modelos acima para incluir.</p>`}</div></div>
+   <div class="sm-step"><span class="sm-n">2</span><div><b>Gere o PDF único e assine no gov.br</b><p class="muted small" style="margin:2px 0 8px">Envie o arquivo para <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a>, entre com sua conta gov.br (nível prata ou ouro), assine e baixe o PDF assinado. Não altere o arquivo antes nem depois de assinar.</p><div class="row"><button class="btn primary" id="genComboBtn" ${cand.length?"":"disabled"}>${ic("pdf","sm")}Gerar PDF único</button><a class="btn soft c-blue" href="https://assinador.iti.br" target="_blank" rel="noopener">${ic("ext","sm")}Abrir assinador gov.br</a></div></div></div>
+   <div class="sm-step"><span class="sm-n">3</span><div><b>Importe o PDF assinado</b><p class="muted small" style="margin:2px 0 8px">O sistema confere a assinatura digital, reconhece quais documentos estão dentro e anexa o mesmo arquivo assinado em cada um, substituindo os anexos anteriores. No pacote de envio ele entra uma vez só.</p><div class="row"><label class="btn soft c-violet" style="margin:0">${ic("up","sm")}Importar PDF assinado<input type="file" id="genSigImp" multiple accept=".pdf,application/pdf"></label><span class="muted small">${last?`Último PDF único: ${last.ids.length} documento(s), em ${new Date(last.at).toLocaleDateString("pt-BR")}`:""}</span></div></div></div>
+  </div></div>`}
+async function genComboSave(ids){await savePerfil(true);const {PDFDocument}=window.PDFLib;const out=await PDFDocument.create();
+ for(const id of ids){const src=await PDFDocument.load(await (await declPdf(id)).arrayBuffer());(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
+ const pid=genPid();const mark=`palcopronto-docs:${pid}:${ids.join(",")}`;
+ out.setTitle("Documentos para assinar – "+procNome(PROC()));out.setCreator("Palco Pronto");{const{PDFName,PDFString}=window.PDFLib;const info=out.getInfoDict();info.set(PDFName.of("Keywords"),PDFString.of(mark));info.set(PDFName.of("PalcoProntoDocs"),PDFString.of(mark))}
+ mem.meta.genLast={pid,ids:ids.slice(),at:new Date().toISOString(),proc:procNome(PROC())};await put("meta","main",mem.meta);
+ await saveFile(`Documentos-para-assinar-${procArq()}.pdf`,new Blob([await out.save({useObjectStreams:false})],{type:"application/pdf"}));toast("PDF único baixado. Assine no gov.br e importe o arquivo assinado")}
+function bindGenSign(box,rows){const pick=box.querySelector("#genPick");
+ if(pick)pick.querySelectorAll("input").forEach(i=>i.onchange=()=>{mem.meta.genPick=Object.assign({},mem.meta.genPick,{[genPid()]:[...pick.querySelectorAll("input:checked")].map(x=>x.value)});put("meta","main",mem.meta)});
+ const b=box.querySelector("#genComboBtn");if(b)b.onclick=ev=>tplRun(ev.currentTarget,async()=>{const ids=pick?[...pick.querySelectorAll("input:checked")].map(x=>x.value):[];if(!ids.length){toast("Escolha pelo menos um documento");return}await genComboSave(ids)});
+ const inp=box.querySelector("#genSigImp");if(inp)inp.onchange=async()=>{const fs=[...inp.files];inp.value="";if(fs.length)await genImport(fs)}}
+async function genImport(files){files=files.filter(f=>/pdf$/i.test(f.name)||f.type==="application/pdf");if(!files.length){toast("Escolha o PDF assinado");return}
+ const pid=genPid();const done=[],skip=[];let n=0;
+ for(const f of files){const r=await pdfScan(f);
+  if(!r.signed){skip.push(`${f.name}: não tem assinatura digital. Assine no gov.br antes de importar`);continue}
+  if(!r.gen||!r.gen.ids.length){skip.push(`${f.name}: não reconheci os documentos. Use o PDF gerado pelo botão Gerar PDF único`);continue}
+  if(r.gen.pid&&pid&&r.gen.pid!==pid){const ok=await confirmBox("PDF de outro processo",`${f.name} foi gerado para outro processo. As declarações citam o nome daquele processo. Anexar mesmo assim?`,"Anexar mesmo assim");if(!ok){skip.push(`${f.name}: não importado`);continue}}
+  const ids=r.gen.ids.filter(id=>LIBDOC(id));const sig="gsig-"+Date.now()+"-"+(n++);const blob=f.slice(0,f.size,"application/pdf");
+  for(const id of ids){const rec=Object.assign({},mem.docs[id]||{});rec.files=[{name:f.name,type:"application/pdf",blob,sig,docs:ids,signame:`Documentos-ASSINADOS-${procArq()}`}];
+   try{await put("docs",id,rec)}catch(e){mem.docs[id]=rec}done.push(id)}}
+ renderAll();
+ if(done.length)toast(`PDF assinado anexado em ${done.length} documento(s)${skip.length?". "+skip.join(". "):""}`);else if(skip.length)toast(skip.join(". "))}
 function noProcCard(what){return`<div class="card empty c-blue" style="padding:34px"><div class="t">${ic("list")}</div><b>Nenhum processo selecionado</b>Escolha ou crie um processo para ver ${what}.<div class="row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-newproc>${ic("plus","sm")}Novo processo</button><a class="btn soft c-orange" href="#radar">${ic("radar","sm")}Buscar no radar</a></div></div>`}
 function bindNoProc(el){el.querySelectorAll("[data-newproc]").forEach(b=>b.onclick=()=>openOpp())}
 
@@ -2975,6 +3009,11 @@ async function radarAdd(id){const r=radar.items.find(x=>x.id===id);if(!r)return;
   await put("editais",eid,{id:eid,radarId:id,tit:r.titulo,org,kind:"publico",tipoProc:t==="licitacao"?"Licitação":t==="credenciamento"?"Credenciamento":"Edital / chamamento",numero:r.numero||"",modelo:mk,checklist:[...M.ids],opt:[...M.opt],extra:[],status:"Interesse",prazo:rPrazo(r),data:(r.dataAbertura?String(r.dataAbertura).slice(0,10):"")||r.dataEvento||"",valor:r.valor?brl(r.valor):"",link:r.link||r.fonte||"",envio:{canal:t==="licitacao"?"portal":"email",email:"",portal:t==="licitacao"?(r.link||""):"",end:""},notas:[r.resumo,r.modalidade?"Modalidade: "+r.modalidade+".":"",r.situacao==="fluxo"?"Fluxo contínuo.":"",r.fonte?"Fonte: "+r.fonte:""].filter(Boolean).join(" "),at:Date.now()})}
  await setRadarState(id,"added");
  if(await confirmBox("Processo criado","Quer abrir o checklist de documentos deste processo agora? Você pode ajustar a lista de acordo com o edital.","Abrir checklist")){docTab.v="proc";await setProc(eid,"documentos")}else{toast("Adicionado aos seus processos");renderAll()}}
+// erros nunca silenciosos: qualquer falha vira um aviso na tela
+const safeRun=(fn,label)=>async function(...a){try{return await fn.apply(this,a)}catch(e){console.error(e);toast(`${label}: ${(e&&e.message)||e}`)}};
+window.addEventListener("unhandledrejection",e=>{const r=e.reason;console.error(r);toast("Algo deu errado: "+((r&&r.message)||r))});
+radarAdd=safeRun(radarAdd,"Não foi possível criar o processo");
+setTimeout(()=>{const b=document.getElementById("oppYes");if(b&&b.onclick&&!b.onclick.__safe){const s=safeRun(b.onclick,"Não foi possível salvar o processo");s.__safe=1;b.onclick=s}},0);
 async function radarConnect(){if(IS_PWA_BUILD||!window.claude||!claude.use){radar.loaded=true;renderRadar();return}
  let d=null;try{d=await Promise.race([claude.use("db"),new Promise(r=>setTimeout(()=>r(null),10000))])}catch(e){d=null}
  radar.loaded=true;if(!d){renderRadar();return}radar.db=d;
