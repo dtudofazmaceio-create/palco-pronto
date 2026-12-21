@@ -721,6 +721,8 @@ body.nocult .cult{display:none!important}
           <div class="row"><button class="btn soft c-pink" id="pdfForms"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M8.5 17v-4.5h1.3a1.3 1.3 0 0 1 0 2.6H8.5M13 12.5v4.5h.8a2 2 0 0 0 2-2.2 2 2 0 0 0-2-2.3z"/></svg>Baixar release (PDF)</button><button class="btn ghost" id="copyData"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Copiar meus dados em texto</button></div>
         </div>
       </div>
+        <div class="card" id="atestCard"><div class="card-h"><div class="ic c-teal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="m9.5 13.8-1.8 7.2 4.3-2.4 4.3 2.4-1.8-7.2"/><path d="m10 9 1.4 1.4L14.2 7.6"/></svg></div><div><h2>Atestado de capacidade técnica</h2><p>Modelo para os seus clientes (prefeituras, órgãos e empresas) atestarem os serviços que você já prestou. Preencha com os dados do cliente, envie para ele assinar e anexe o atestado assinado em Documentos.</p></div></div>
+          <div class="row"><button class="btn primary" id="atestOpen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>Preencher atestado</button><span class="muted small" id="atestInfo"></span></div></div>
       </section>
 
 <section class="view" id="v-enviar">
@@ -1924,15 +1926,26 @@ const TPL={
   {k:"evento",l:"Evento / apresentação"},{k:"local",l:"Local",half:1},{k:"data",l:"Data da apresentação",type:"date",half:1},
   {k:"atracao",l:"Atração",pf:p=>p.atracao},
   {k:"receb",l:"Quem recebeu",pf:p=>p.tipo==="PF"?p.nome:p.razao,half:1},{k:"docReceb",l:"CPF/CNPJ de quem recebeu",pf:p=>p.tipo==="PF"?p.cpf:p.cnpj,half:1},
-  {k:"cidade",l:"Cidade",pf:p=>p.cidade||"Maceió",half:1},{k:"emissao",l:"Data do recibo",type:"date",pf:()=>new Date().toISOString().slice(0,10),half:1}]}
+  {k:"cidade",l:"Cidade",pf:p=>p.cidade||"Maceió",half:1},{k:"emissao",l:"Data do recibo",type:"date",pf:()=>new Date().toISOString().slice(0,10),half:1}]},
+ atestado:{t:"Atestado de capacidade técnica",file:"Atestado-Capacidade-Tecnica",note:"O atestado é emitido e assinado pelo cliente que já contratou você (prefeitura, órgão ou empresa). Preencha com os dados dele e baixe em Word ou PDF. Envie para o cliente imprimir no papel timbrado dele, assinar à mão ou pelo gov.br e devolver. Depois use Importar preenchido para anexar o atestado assinado. Faça um atestado por cliente; use Recomeçar para fazer o próximo.",fields:[
+  {k:"cliente",l:"Cliente que emite o atestado (nome ou razão social)",ph:"Ex.: Prefeitura Municipal de Arapiraca"},
+  {k:"docCli",l:"CNPJ ou CPF do cliente",half:1},{k:"contrato",l:"Contrato, empenho ou nota fiscal (opcional)",half:1,ph:"Ex.: Contrato nº 45/2025"},
+  {k:"endCli",l:"Endereço do cliente",ph:"Rua, número, bairro, cidade/UF"},
+  {k:"resp",l:"Responsável que assina",half:1,ph:"Nome completo"},{k:"cargo",l:"Cargo do responsável",half:1,ph:"Ex.: Secretário de Cultura"},
+  {k:"contato",l:"Telefone e e-mail para confirmação",ph:"Para quem for conferir o atestado"},
+  {k:"prestador",l:"Quem prestou o serviço (você)",pf:p=>p.tipo==="PF"?p.nome:p.razao,half:1},{k:"docPrest",l:"CPF ou CNPJ de quem prestou",pf:p=>p.tipo==="PF"?p.cpf:p.cnpj,half:1},
+  {k:"atracao",l:"Nome artístico ou nome fantasia",pf:p=>p.atracao||p.fantasia},
+  {k:"servicos",l:"Serviços prestados",type:"table",cols:[["desc","Serviço / apresentação",5],["local","Local / evento",3.4],["data","Data ou período",2.2],["qtd","Qtd.",1],["valor","Valor (R$)",2.7]],pf:p=>[{desc:isCult()&&p.atracao?"Apresentação artística de "+p.atracao:(p.atividades||""),local:"",data:"",qtd:"1",valor:""}]},
+  {k:"avaliacao",l:"Avaliação do serviço",type:"area",rows:3,pf:()=>"Os serviços foram executados de forma satisfatória, com qualidade técnica, pontualidade e cumprimento integral das condições contratadas, não havendo registro de fatos que desabonem a conduta técnica e comercial do contratado."},
+  {k:"cidade",l:"Cidade do cliente",half:1},{k:"emissao",l:"Data do atestado",type:"date",pf:()=>new Date().toISOString().slice(0,10),half:1}]}
 };
 const tpl={id:null,data:null,imgs:[]};
 function tplPrefill(id){const p=P();const d={};TPL[id].fields.forEach(f=>{const v=f.pf?f.pf(p):"";d[f.k]=f.type==="table"||f.type==="people"?(Array.isArray(v)?v:[]):(v==null?"":String(v))});return d}
 async function openTpl(id){await savePerfil(true);const T=TPL[id];tpl.id=id;const sv=(mem.meta.tpl||{})[id];tpl.data=sv?JSON.parse(JSON.stringify(sv)):tplPrefill(id);
  const caps=tpl.data._caps||[];const rec=mem.docs["tpl-"+id];tpl.imgs=((rec&&rec.files)||[]).map((f,i)=>({name:f.name,type:f.type,blob:f.blob,cap:caps[i]||"",url:URL.createObjectURL(f.blob)}));
  T.fields.forEach(f=>{if((f.type==="table")&&!(tpl.data[f.k]||[]).length)tpl.data[f.k]=[{}];if(f.type==="people"&&!(tpl.data[f.k]||[]).length)tpl.data[f.k]=[{}]});
- $("tplT").textContent="Modelo: "+T.t;$("tplNote").innerHTML=`${ic("info")}<div>${T.note?esc(T.note)+"<br>":""}<b>Preencha aqui</b> e clique em <b>Gerar PDF e anexar</b>, ou <b>baixe o Word</b>, complete no Word ou Google Docs (inclusive com imagens), salve em PDF e use <b>Importar preenchido</b>.</div>`;
- $("tplOrig").classList.toggle("hide",!T.orig);renderTpl();$("tplModal").classList.add("on")}
+ $("tplT").textContent="Modelo: "+T.t;$("tplNote").innerHTML=`${ic("info")}<div>${T.note?esc(T.note)+(id==="atestado"?"":"<br>"):""}${id==="atestado"?"":`<b>Preencha aqui</b> e clique em <b>Gerar PDF e anexar</b>, ou <b>baixe o Word</b>, complete no Word ou Google Docs (inclusive com imagens), salve em PDF e use <b>Importar preenchido</b>.`}</div>`;
+ $("tplOrig").classList.toggle("hide",!T.orig);$("tplAttach").classList.toggle("hide",id==="atestado");renderTpl();$("tplModal").classList.add("on")}
 function closeTpl(){$("tplModal").classList.remove("on");tpl.imgs.forEach(i=>URL.revokeObjectURL(i.url));tpl.id=null}
 function renderTpl(){const T=TPL[tpl.id],d=tpl.data;
  const fh=T.fields.map(f=>{const v=d[f.k];
@@ -1963,6 +1976,16 @@ const brDate=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?fmtDate(s):s||"";
 const brDateLong=s=>{if(!s)return"";const d=new Date(s+"T12:00");return isNaN(d)?s:d.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})};
 // modelo do documento em blocos (o mesmo para Word e PDF); blank=true mostra campos vazios como "[preencha]"
 async function tplBlocks(id,blank){const T=TPL[id],d=tpl.data,B=[];const has=v=>String(v||"").trim()!=="";
+ if(id==="atestado"){const u=(v,n=24)=>has(v)?v:"_".repeat(n);
+  if(blank)B.push({hint:"[Imprima no papel timbrado do cliente: logo, nome, CNPJ e endereço]"});
+  B.push({title:"ATESTADO DE CAPACIDADE TÉCNICA"});
+  B.push({body:`${u(d.cliente,40)}, inscrito(a) no CNPJ/CPF sob o nº ${u(d.docCli,18)}, com sede em ${u(d.endCli,40)}, ATESTA, para os devidos fins, que ${u(d.prestador,30)}${has(d.atracao)&&d.atracao!==d.prestador?" ("+d.atracao+")":""}, inscrito(a) no CPF/CNPJ sob o nº ${u(d.docPrest,18)}, prestou-lhe os serviços descritos abaixo${has(d.contrato)?", conforme "+d.contrato:""}:`});
+  const rows=(d.servicos||[]).filter(r=>["desc","local","data","qtd","valor"].some(k=>has(r[k])));
+  B.push({table:{cols:T.fields.find(f=>f.k==="servicos").cols,rows:(rows.length?rows:[{},{}]).map(r=>[r.desc||"",r.local||"",r.data||"",r.qtd||"",has(r.valor)?(/R\$/.test(r.valor)?r.valor:"R$ "+r.valor):""])}});
+  B.push({body:u(d.avaliacao,60)});
+  B.push({body:`Declaramos que as informações acima são verdadeiras e podem ser confirmadas pelo contato: ${u(d.contato,40)}.`});
+  B.push({right:`${u(d.cidade,16)}, ${has(d.emissao)?brDateLong(d.emissao):"____ de ______________ de ______"}.`});
+  B.push({sign:[d.resp||"Nome do responsável",[d.cargo||"Cargo",d.cliente].filter(Boolean).join(" – ")]});return B}
  if(id==="cache"){const u=(v,n=24)=>has(v)?v:"_".repeat(n);
   B.push({title:"RECIBO"});if(has(d.valor)||blank)B.push({right:`Valor: R$ ${u(d.valor,14)}`});
   B.push({body:`Recebi de ${u(d.contratante,40)}, inscrito(a) no CPF/CNPJ sob o nº ${u(d.docContr,20)}, a importância de R$ ${u(d.valor,14)} (${u(d.extenso,40)}), referente ao cachê pela apresentação artística de ${u(d.atracao,30)} no evento ${u(d.evento,30)}, realizada em ${has(d.data)?brDate(d.data):"____/____/______"}, no local ${u(d.local,30)}.`});
@@ -1998,7 +2021,16 @@ async function tplPdf(id,BB,TT,SS){pidSet();const {jsPDF}=window.jspdf;const doc
     cells.forEach((c,i)=>{if(head){doc.setFillColor(...PID.soft);doc.rect(x,y,ws[i],h,"F")}doc.setDrawColor(190);doc.setLineWidth(.2);doc.rect(x,y,ws[i],h);ls[i].forEach((l,j)=>doc.text(l,x+2,y+5+j*4.6));x+=ws[i]});y+=h};
    row(cols.map(c=>c[1]),true);rows.forEach(r=>row(r));y+=6}
   else if(b.img){const mh=b.h||120;let w=TW,h=w*b.img.h/b.img.w;if(h>mh){h=mh;w=h*b.img.w/b.img.h}nl(h+(b.cap?8:4));doc.addImage(b.img.durl,"JPEG",M+(TW-w)/2,y,w,h);y+=h+2;if(b.cap){font("italic",9.5,[90,90,90]);doc.text(doc.splitTextToSize(b.cap,TW),105,y+3,{align:"center"});y+=8}else y+=4}}
- return pdfDecorate(doc,TT||TPL[id].t,SS!=null?SS:(tpl.data.atracao||P().atracao||"")).output("blob")}
+ return (id==="atestado"?atestDecorate(doc):pdfDecorate(doc,TT||TPL[id].t,SS!=null?SS:(tpl.data.atracao||P().atracao||""))).output("blob")}
+function atestDecorate(doc){const d=tpl.data||{};const has=v=>String(v||"").trim()!=="";const n=doc.getNumberOfPages();const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ for(let i=1;i<=n;i++){doc.setPage(i);
+  if(i===1){doc.setDrawColor(175);doc.setLineWidth(.3);try{doc.setLineDashPattern([1.5,1.2],0)}catch(e){}doc.rect(20,8,W-40,20);try{doc.setLineDashPattern([],0)}catch(e){}
+   if(has(d.cliente)){doc.setFont("helvetica","bold");doc.setFontSize(12.5);doc.setTextColor(30,30,30);doc.text(doc.splitTextToSize(d.cliente,W-50)[0],W/2,16,{align:"center"});
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(100,100,100);doc.text(doc.splitTextToSize([has(d.docCli)&&"CNPJ/CPF "+d.docCli,d.endCli].filter(Boolean).join("  •  ")||" ",W-50)[0],W/2,22,{align:"center"})}
+   else{doc.setFont("helvetica","italic");doc.setFontSize(9);doc.setTextColor(140,140,140);doc.text("Papel timbrado do cliente (logo, nome, CNPJ e endereço)",W/2,19,{align:"center"})}
+   doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(25,25,25);doc.text("ATESTADO DE CAPACIDADE TÉCNICA",W/2,41,{align:"center",charSpace:.35})}
+  if(n>1){doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(120,120,120);doc.text(`${i}/${n}`,W-20,H-10,{align:"right"})}}
+ return doc}
 
 // ---- Word (.docx gerado na hora, editável) ----
 const XE=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -2032,11 +2064,12 @@ async function tplDocx(id,BB){const B=BB||await tplBlocks(id,true);const media=[
  media.forEach((u,i)=>z.file(`word/media/imagem${i+1}.jpeg`,u));
  z.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
  return z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
-const tplName=id=>`${TPL[id].file}-${slug(tpl.data.atracao||P().atracao)||"PalcoPronto"}`;
+const tplName=id=>`${TPL[id].file}-${slug((id==="atestado"&&tpl.data.cliente)||tpl.data.atracao||P().atracao)||"PalcoPronto"}`;
 async function tplRun(btn,fn){const l=btn.innerHTML;btn.disabled=true;btn.textContent="Gerando…";try{await fn()}catch(e){toast("Erro: "+e.message)}btn.disabled=false;btn.innerHTML=l}
 $("tplWord").onclick=e=>tplRun(e.currentTarget,async()=>saveFile(tplName(tpl.id)+".docx",await tplDocx(tpl.id)));
 $("tplPdf").onclick=e=>tplRun(e.currentTarget,async()=>saveFile(tplName(tpl.id)+".pdf",await tplPdf(tpl.id)));
 $("tplAttach").onclick=e=>tplRun(e.currentTarget,async()=>{const id=tpl.id;const blob=await tplPdf(id);await addFiles(id,[new File([blob],tplName(id)+".pdf",{type:"application/pdf"})]);closeTpl()});
+$("atestOpen").onclick=()=>openTpl("atestado");
 $("tplImp").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length)return;const id=tpl.id;closeTpl();await addFiles(id,fs)};
 $("tplOrig").onclick=async()=>{if(!tpl.imgs.length){toast("Adicione as fotos primeiro");return}const id=tpl.id;const fs=tpl.imgs.map(m=>new File([m.blob],m.name,{type:m.type}));closeTpl();await addFiles(id,fs)};
 
@@ -2507,13 +2540,22 @@ DOCS.push(
  {id:"falencia",g:"Certidões",t:"Certidão negativa de falência e recuperação judicial",d:"Emitida pelo Tribunal de Justiça da sede (art. 69, II, da Lei 14.133).",for:EMP,cert:1,lib:1,get link(){return gq(`certidão negativa de falência recuperação judicial tribunal de justiça ${ufName(ufSede()||"AL")}`)},lk:"Emitir"},
  {id:"tcu",g:"Certidões",t:"Consulta consolidada (TCU, CNJ, CEIS e CNEP)",d:"Mostra que a empresa não está impedida de contratar com o poder público.",for:ALL3,lib:1,link:"https://certidoes-apf.apps.tcu.gov.br/",lk:"Consultar"},
  {id:"balanco",g:"Econômico-financeira",t:"Balanço patrimonial e DRE (últimos 2 exercícios)",d:"Assinados pelo contador. MEI costuma apresentar a DASN-SIMEI.",for:EMP,lib:1},
- {id:"atestado",g:"Qualificação técnica",t:"Atestados de capacidade técnica",d:"Declarações de clientes (públicos ou privados) de que você já prestou serviço parecido.",for:ALL3,lib:1},
+ {id:"atestado",g:"Qualificação técnica",t:"Atestados de capacidade técnica",d:"Emitidos por clientes (públicos ou privados) que já contrataram serviço parecido. Clique em Modelo para preencher o atestado com os dados do cliente, enviar para ele assinar e anexar o assinado.",for:ALL3,lib:1},
  {id:"registro",g:"Qualificação técnica",t:"Registro no conselho profissional",d:"CREA, CRA, CRM, OAB, Ordem dos Músicos etc., quando a atividade exigir.",for:ALL3,lib:1},
  {id:"apres",g:"Qualificação técnica",t:"Apresentação da empresa / portfólio",d:"Quem é a empresa, serviços, principais clientes e fotos de trabalhos.",for:ALL3,lib:1},
  {id:"refs",g:"Qualificação técnica",t:"Referências comerciais",d:"Contatos de clientes que podem recomendar a empresa.",for:ALL3,lib:1},
  {id:"seguro",g:"Qualificação técnica",t:"Apólice de seguro (responsabilidade civil)",d:"Comum em contratos com empresas privadas e eventos.",for:ALL3,lib:1},
  {id:"certif",g:"Qualificação técnica",t:"Certificações e licenças",d:"ISO, licença sanitária, ambiental, bombeiros etc.",for:ALL3,lib:1},
- {id:"proposta",g:"Proposta",t:"Proposta de preços / comercial",d:"Com valores, prazo de validade e condições de pagamento.",for:ALL3,lib:1},
+ {id:"proposta",g:"Proposta",t:"Proposta de preços / comercial",d:"Com valores, prazo de validade e condições de pagamento. O botão Gerar monta a proposta com o valor do processo.",for:ALL3,gen:"proposta",lib:1},
+ {id:"junta",g:"Empresa",t:"Certidão simplificada da Junta Comercial",d:"Mostra a situação e os sócios da empresa. Muitos órgãos aceitam só se emitida há menos de 30 dias.",for:EMP,cert:1,lib:1,get link(){return gq(`certidão simplificada junta comercial ${ufName(ufSede()||"AL")} emitir`)},lk:"Emitir"},
+ {id:"simples",g:"Empresa",t:"Comprovante de opção pelo Simples Nacional",d:"Consulta de optante no site da Receita. Evita retenção de tributos no pagamento.",for:EMP,lib:1,link:"https://consopt.www8.receita.fazenda.gov.br/consultaoptantes",lk:"Consultar"},
+ {id:"crc",g:"Empresa",t:"Certificado de registro cadastral (CRC) do órgão",d:"Cadastro de fornecedor ou credor da prefeitura ou do estado. Peça no setor de compras do órgão.",for:ALL3,cert:1,lib:1},
+ {id:"sicaf",g:"Empresa",t:"Cadastro no SICAF",d:"Cadastro de fornecedores do governo federal, pedido em órgãos federais e em muitos estados.",for:ALL3,lib:1,get link(){return gq("SICAF cadastro de fornecedor gov.br compras")},lk:"Acessar"},
+ {id:"compliance",g:"Empresa",t:"Código de conduta / programa de integridade",d:"Pedido por empresas privadas e patrocinadores com área de compliance.",for:EMP,lib:1},
+ {id:"distrib",g:"Certidões",t:"Certidão de distribuição cível e criminal",d:"Justiça Estadual e Justiça Federal da sede. Mostra se há ações contra o proponente.",for:ALL3,cert:1,lib:1,get link(){return gq(`certidão de distribuição cível e criminal tribunal de justiça ${ufName(ufSede()||"AL")}`)},lk:"Emitir"},
+ {id:"antec",g:"Certidões",t:"Certidão de antecedentes criminais",d:"Emitida pela Polícia Federal (gratuita, on-line). Algumas prefeituras pedem também a da polícia estadual.",for:["PF","MEI"],cert:1,lib:1,link:"https://www.gov.br/pt-br/servicos/emitir-certidao-de-antecedentes-criminais",lk:"Emitir"},
+ {id:"eleitoral",g:"Certidões",t:"Certidão de quitação eleitoral",d:"Emitida no site do TSE com o título de eleitor ou o CPF.",for:["PF","MEI"],cert:1,lib:1,get link(){return gq("certidão de quitação eleitoral TSE emitir")},lk:"Emitir"},
+ {id:"mapacult",g:"Qualificação técnica",t:"Inscrição no Mapa Cultural / cadastro de agente cultural",d:"Exigido em editais da PNAB e de secretarias de cultura.",for:ALL3,lib:1,cult:1,get link(){return gq(`mapa cultural ${ufName(ufSede()||"AL")} cadastro agente cultural`)},lk:"Acessar"},
  {id:"d-habil",g:"Declarações",t:"Declaração de atendimento aos requisitos de habilitação",d:"Art. 63, I, da Lei 14.133/2021.",for:ALL3,gen:"d-habil",lib:1},
  {id:"d-menor",g:"Declarações",t:"Declaração de que não emprega menor",d:"Art. 68, VI, da Lei 14.133/2021 e art. 7º, XXXIII, da Constituição.",for:ALL3,gen:"d-menor",lib:1},
  {id:"d-pcd",g:"Declarações",t:"Declaração de reserva de cargos (PcD e reabilitados)",d:"Art. 63, IV, da Lei 14.133/2021.",for:ALL3,gen:"d-pcd",lib:1},
@@ -2523,19 +2565,35 @@ DOCS.push(
  {id:"d-aceite",g:"Declarações",t:"Declaração de ciência e aceitação do edital",d:"Conhece e aceita as regras do edital ou chamamento.",for:ALL3,gen:"d-aceite",lib:1},
  {id:"d-ficha",g:"Declarações",t:"Ficha cadastral de fornecedor",d:"Dados da empresa, do representante e bancários, em uma página.",for:ALL3,gen:"d-ficha",lib:1},
  {id:"d-carta",g:"Declarações",t:"Carta de apresentação",d:"Apresenta a empresa ao contratante e pede o cadastro.",for:ALL3,gen:"d-carta",lib:1},
- {id:"d-conf",g:"Declarações",t:"Termo de confidencialidade e proteção de dados",d:"Sigilo das informações e respeito à LGPD (Lei 13.709/2018).",for:ALL3,gen:"d-conf",lib:1}
+ {id:"d-conf",g:"Declarações",t:"Termo de confidencialidade e proteção de dados",d:"Sigilo das informações e respeito à LGPD (Lei 13.709/2018).",for:ALL3,gen:"d-conf",lib:1},
+ {id:"d-nepot",g:"Declarações",t:"Declaração de inexistência de vínculo e de nepotismo",d:"Sem parentesco ou vínculo com servidores do contratante (art. 14, IV, da Lei 14.133 e Súmula Vinculante 13).",for:ALL3,gen:"d-nepot",lib:1},
+ {id:"d-elab",g:"Declarações",t:"Declaração de elaboração independente de proposta",d:"A proposta não foi combinada com outros concorrentes. Comum em pregões e concorrências.",for:ALL3,gen:"d-elab",lib:1},
+ {id:"d-vist",g:"Declarações",t:"Declaração de conhecimento do local (dispensa de vistoria)",d:"Substitui a vistoria técnica (art. 63, § 3º, da Lei 14.133).",for:ALL3,gen:"d-vist",lib:1},
+ {id:"d-anticorr",g:"Declarações",t:"Declaração de integridade e anticorrupção",d:"Compromisso com a Lei Anticorrupção (Lei 12.846/2013). Pedida por empresas privadas e órgãos.",for:ALL3,gen:"d-anticorr",lib:1},
+ {id:"d-simples",g:"Declarações",t:"Declaração de optante pelo Simples Nacional",d:"Para o órgão ou a empresa não reter IR, CSLL, PIS e Cofins no pagamento.",for:EMP,gen:"d-simples",lib:1},
+ {id:"d-banco",g:"Declarações",t:"Declaração de dados bancários",d:"Informa a conta para pagamento, em nome do proponente. Pedida no cadastro de credor.",for:ALL3,gen:"d-banco",lib:1},
+ {id:"d-resid",g:"Declarações",t:"Declaração de residência",d:"Quando o comprovante de endereço está em nome de outra pessoa (Lei 7.115/1983).",for:["PF","MEI"],gen:"d-resid",lib:1},
+ {id:"d-cotas",g:"Declarações",t:"Autodeclaração para cotas (étnico-racial ou PcD)",d:"Para concorrer às vagas reservadas em editais culturais (PNAB e outros).",for:["PF","MEI"],gen:"d-cotas",lib:1},
+ {id:"d-coletivo",g:"Declarações",t:"Declaração de representação de grupo ou coletivo",d:"Os integrantes indicam quem representa o grupo. Usa a ficha técnica.",for:ALL3,gen:"d-coletivo",lib:1,cult:1},
+ {id:"d-equipe",g:"Declarações",t:"Declaração de equipe técnica e equipamentos",d:"Indica a equipe e a estrutura disponíveis para executar o serviço (art. 67, III, da Lei 14.133). Usa a ficha técnica.",for:ALL3,gen:"d-equipe",lib:1},
+ {id:"d-imagem",g:"Declarações",t:"Autorização de uso de imagem, voz e nome",d:"Permite ao contratante divulgar a apresentação. Comum em editais culturais e eventos.",for:ALL3,gen:"d-imagem",lib:1},
+ {id:"d-exclu",g:"Declarações",t:"Carta de exclusividade do empresário",d:"Para contratação direta de artista por inexigibilidade (art. 74, II, da Lei 14.133).",for:ALL3,gen:"d-exclu",lib:1,cult:1}
 );
 const LIBDOC=id=>DOCS.find(d=>d.id===id);
 const ID_PF=["rg","cpf","res","pisd"],ID_PJ=["cnpjc","ato","rgrep","resrep"];
 const MODELOS={
  "cred-pub":{t:"Credenciamento em órgão público",tp:"Credenciamento",kind:"publico",d:"Prefeituras, secretarias e fundações que credenciam prestadores (artistas, serviços, saúde…).",
-  ids:[...ID_PF,...ID_PJ,"banco","cfed","cest","cmun","cndt","fgts","apres","atestado","d-habil","d-menor","d-imped","d-aceite","d-pcd"],opt:["atestado","d-pcd"]},
+  ids:[...ID_PF,...ID_PJ,"banco","cfed","cest","cmun","cndt","fgts","distrib","apres","atestado","d-equipe","d-habil","d-menor","d-imped","d-nepot","d-aceite","d-pcd","d-banco","d-simples"],opt:["atestado","d-pcd","distrib","d-simples","d-equipe"]},
  "licit":{t:"Licitação (Lei 14.133/2021)",tp:"Licitação",kind:"publico",d:"Pregão, concorrência e dispensa: habilitação jurídica, fiscal, econômica e técnica.",
-  ids:[...ID_PJ,"ie","im","cfed","cest","cmun","cndt","fgts","falencia","tcu","balanco","atestado","registro","proposta","d-habil","d-menor","d-pcd","d-imped","d-custos","d-meepp"],opt:["ie","registro","d-meepp","tcu"]},
+  ids:[...ID_PJ,"junta","ie","im","sicaf","cfed","cest","cmun","cndt","fgts","falencia","tcu","balanco","atestado","registro","proposta","d-equipe","d-habil","d-menor","d-pcd","d-imped","d-nepot","d-custos","d-elab","d-vist","d-meepp","d-simples"],opt:["ie","registro","d-meepp","tcu","sicaf","d-vist","d-simples"]},
  "edcult":{t:"Edital cultural ou prêmio (PNAB, Aldir Blanc…)",tp:"Edital / chamamento",kind:"publico",d:"Editais de fomento, prêmios e chamamentos culturais.",
-  ids:[...ID_PF,...ID_PJ,"release","curr","port","fotos","cfed","cest","cmun","cndt","fgts","d-aceite"],opt:["fgts","fotos"]},
+  ids:[...ID_PF,...ID_PJ,"mapacult","release","curr","port","fotos","cfed","cest","cmun","cndt","fgts","d-aceite","d-resid","d-cotas","d-coletivo","d-imagem"],opt:["fgts","fotos","mapacult","d-imagem","d-resid","d-cotas","d-coletivo"]},
  "priv":{t:"Cadastro de fornecedor (empresa privada)",tp:"Cadastro de fornecedor",kind:"privado",d:"Homologação em empresas, shoppings, hotéis, produtoras e patrocinadores.",
-  ids:[...ID_PJ,...ID_PF,"banco","cfed","cndt","fgts","apres","refs","seguro","certif","d-ficha","d-carta","d-conf"],opt:["refs","seguro","certif","d-conf","fgts"]},
+  ids:[...ID_PJ,...ID_PF,"banco","cfed","cndt","fgts","apres","refs","seguro","certif","compliance","proposta","d-ficha","d-carta","d-conf","d-anticorr","d-banco","d-simples"],opt:["refs","seguro","certif","d-conf","fgts","compliance","proposta","d-simples"]},
+ "inexig":{t:"Contratação de artista sem licitação (inexigibilidade)",tp:"Contrato / renovação",kind:"publico",d:"Prefeitura ou fundação contrata o show direto (art. 74, II, da Lei 14.133): proposta, cachês anteriores e exclusividade.",
+  ids:[...ID_PF,...ID_PJ,"banco","cfed","cest","cmun","cndt","fgts","release","port","cache","atestado","proposta","d-exclu","d-imagem","d-menor","d-imped","d-nepot","d-banco","d-simples"],opt:["fgts","d-exclu","d-simples","atestado","d-imagem"]},
+ "credor":{t:"Cadastro de credor / fornecedor em prefeitura",tp:"Cadastro de fornecedor",kind:"publico",d:"Cadastro no setor de compras ou na tesouraria para poder receber pagamentos.",
+  ids:[...ID_PF,...ID_PJ,"banco","cfed","cest","cmun","cndt","fgts","crc","d-ficha","d-banco","d-nepot","d-simples"],opt:["crc","fgts","d-simples"]},
  "vazio":{t:"Em branco (eu monto a lista)",tp:"Outro",kind:"publico",d:"Comece sem itens e adicione os documentos que o edital pede.",ids:[],opt:[]}
 };
 const TIPOS_PROC=["Credenciamento","Licitação","Edital / chamamento","Cadastro de fornecedor","Contrato / renovação","Outro"];
@@ -2587,9 +2645,28 @@ const DECL={
  "d-custos":{t:"Declaração de composição dos custos da proposta",txt:ed=>`DECLARA, para os fins do ${ed}, que a sua proposta econômica compreende a integralidade dos custos para atendimento dos direitos trabalhistas assegurados na Constituição Federal, nas leis trabalhistas, nas normas infralegais, nas convenções coletivas de trabalho e nos termos de ajustamento de conduta vigentes na data de entrega das propostas, conforme o art. 63, § 1º, da Lei nº 14.133/2021.`},
  "d-meepp":{t:"Declaração de enquadramento como ME/EPP",txt:ed=>{const pt=P().porte||"";const nm=/EPP/i.test(pt)?"empresa de pequeno porte (EPP)":/MEI/i.test(pt)||P().tipo==="MEI"?"microempreendedor individual (MEI), equiparado a microempresa":"microempresa (ME)";return`DECLARA, para os fins do ${ed}, que se enquadra como ${nm}, nos termos do art. 3º da Lei Complementar nº 123/2006, que não incorre em nenhuma das vedações do § 4º desse artigo e que está apta a usufruir do tratamento favorecido previsto nos arts. 42 a 49 da mesma lei.`}},
  "d-aceite":{t:"Declaração de ciência e aceitação",txt:ed=>`DECLARA que conhece e aceita integralmente, sem restrições, as condições estabelecidas no ${ed} e em seus anexos, e que se submete às regras nele previstas.`},
- "d-conf":{t:"Termo de confidencialidade e proteção de dados",txt:ed=>`COMPROMETE-SE, no âmbito do ${ed}, a manter sigilo sobre todas as informações, documentos e dados a que tiver acesso em razão do cadastro ou da prestação dos serviços, a utilizá-los somente para essa finalidade e a tratar os dados pessoais de acordo com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018), adotando medidas de segurança adequadas e comunicando qualquer incidente ao contratante. Esta obrigação permanece válida após o término da relação comercial.`}
+ "d-conf":{t:"Termo de confidencialidade e proteção de dados",txt:ed=>`COMPROMETE-SE, no âmbito do ${ed}, a manter sigilo sobre todas as informações, documentos e dados a que tiver acesso em razão do cadastro ou da prestação dos serviços, a utilizá-los somente para essa finalidade e a tratar os dados pessoais de acordo com a Lei Geral de Proteção de Dados Pessoais (Lei nº 13.709/2018), adotando medidas de segurança adequadas e comunicando qualquer incidente ao contratante. Esta obrigação permanece válida após o término da relação comercial.`},
+ "proposta":{t:"Proposta de preços"},
+ "d-nepot":{t:"Declaração de inexistência de vínculo e de nepotismo",txt:ed=>`DECLARA, para os fins do ${ed}, que não possui, em seu quadro societário, de dirigentes ou de empregados, servidor público ou dirigente do órgão ou entidade contratante; que não mantém vínculo de natureza técnica, comercial, econômica, financeira, trabalhista ou civil com dirigente do órgão ou entidade contratante ou com agente público que atue na contratação, na fiscalização ou na gestão do contrato; e que não é cônjuge, companheiro(a) ou parente em linha reta, colateral ou por afinidade, até o terceiro grau, de nenhum deles, nos termos do art. 14, inciso IV, da Lei nº 14.133/2021 e da Súmula Vinculante nº 13 do Supremo Tribunal Federal.`},
+ "d-elab":{t:"Declaração de elaboração independente de proposta",txt:ed=>`DECLARA, sob as penas da lei, para os fins do ${ed}, que: (a) a proposta apresentada foi elaborada de maneira independente, e o seu conteúdo não foi, no todo ou em parte, direta ou indiretamente, informado, discutido ou recebido de qualquer outro participante, potencial ou de fato, deste processo; (b) não tentou, por qualquer meio ou por qualquer pessoa, influir na decisão de qualquer outro participante quanto a participar ou não do processo; (c) o conteúdo da proposta não será comunicado a qualquer outro participante antes da adjudicação do objeto; e (d) o conteúdo da proposta não foi discutido com nenhum integrante do órgão ou entidade contratante antes da abertura oficial das propostas.`},
+ "d-vist":{t:"Declaração de conhecimento do local e das condições da contratação",txt:ed=>`DECLARA, para os fins do ${ed} e do art. 63, § 3º, da Lei nº 14.133/2021, que tem pleno conhecimento das condições e peculiaridades do local e do objeto da contratação, que optou por não realizar a vistoria técnica e que assume total responsabilidade por esse fato, não podendo alegar desconhecimento das condições para pedir alteração de preço, de prazo ou das obrigações assumidas.`},
+ "d-anticorr":{t:"Declaração de integridade e anticorrupção",txt:ed=>`DECLARA, no âmbito do ${ed}, que conhece e cumpre a Lei nº 12.846/2013 (Lei Anticorrupção) e as demais normas de combate à corrupção; que não ofereceu, prometeu ou deu, nem oferecerá, prometerá ou dará, direta ou indiretamente, vantagem indevida a agente público, a empregado do contratante ou a terceiro a ele relacionado; que não frauda, não manipula e não combina preços ou condições com concorrentes; e que respeitará o código de conduta e as políticas de integridade do contratante, comunicando imediatamente qualquer situação de conflito de interesses ou irregularidade de que tiver conhecimento.`},
+ "d-simples":{t:"Declaração de optante pelo Simples Nacional",txt:ed=>`DECLARA, para os fins do ${ed} e de não retenção na fonte do Imposto de Renda, da CSLL, da Cofins e da contribuição para o PIS/Pasep, a que se refere o art. 64 da Lei nº 9.430/1996, que é regularmente optante pelo Regime Especial Unificado de Arrecadação de Tributos e Contribuições devidos pelas Microempresas e Empresas de Pequeno Porte – Simples Nacional, de que trata o art. 12 da Lei Complementar nº 123/2006. Compromete-se a comunicar imediatamente ao contratante qualquer alteração dessa situação, como a exclusão do regime, e declara estar ciente de que a falsidade desta declaração sujeita o declarante às sanções penais e administrativas cabíveis.`}
 };
-const DECL_GEN=["d-habil","d-menor","d-pcd","d-imped","d-custos","d-meepp","d-aceite","d-ficha","d-carta","d-conf"];
+const DECL_GEN=["proposta","d-habil","d-menor","d-pcd","d-imped","d-nepot","d-custos","d-elab","d-vist","d-meepp","d-simples","d-aceite","d-ficha","d-banco","d-carta","d-conf","d-anticorr","d-resid","d-cotas","d-coletivo","d-equipe","d-imagem","d-exclu"];
+// ---- valores em reais (proposta) ----
+function parseBRL(v){let t=String(v||"").replace(/[^\d,.]/g,"");if(!t)return null;if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"");const n=parseFloat(t);return isFinite(n)&&n>0?Math.round(n*100)/100:null}
+const fmtBRL=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function extensoBRL(n){const U=["","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","quatorze","quinze","dezesseis","dezessete","dezoito","dezenove"],D=["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"],C=["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+ const g3=x=>{if(!x)return"";if(x===100)return"cem";const c=Math.floor(x/100),r=x%100,o=[];if(c)o.push(C[c]);if(r)o.push(r<20?U[r]:D[Math.floor(r/10)]+(r%10?" e "+U[r%10]:""));return o.join(" e ")};
+ const int=x=>{if(!x)return"zero";const sc=[[1e9,"bilhão","bilhões"],[1e6,"milhão","milhões"],[1e3,"mil","mil"]];const parts=[];let rest=x;
+  for(const[v,s1,sn]of sc){const q=Math.floor(rest/v);rest%=v;if(q)parts.push(v===1e3&&q===1?"mil":g3(q)+" "+(q===1?s1:sn))}
+  if(rest)parts.push((parts.length&&(rest<100||rest%100===0)?"e ":"")+g3(rest));return parts.join(" ").replace(/ +/g," ")};
+ const r=Math.floor(n),c=Math.round((n-r)*100);const out=[];
+ if(r)out.push(int(r)+(r%1e6===0?" de reais":r===1?" real":" reais"));if(c)out.push(int(c)+(c===1?" centavo":" centavos"));return out.join(" e ")||"zero real"}
+function personIntro(){const p=P();const u=(v,n=22)=>String(v||"").trim()||"_".repeat(n);const end=[[p.endereco,p.bairro].filter(Boolean).join(", "),[p.cidade,p.uf].filter(Boolean).join("/"),p.cep?"CEP "+p.cep:""].filter(Boolean).join(", ");
+ return`${u(p.nome,30)}, ${p.nacionalidade||"brasileiro(a)"}${p.estadoCivil?", "+p.estadoCivil:""}${p.profissao?", "+p.profissao:""}, portador(a) do RG nº ${u(p.rg,10)}${p.orgao?" "+p.orgao:""} e do CPF nº ${u(p.cpf,14)}, residente e domiciliado(a) em ${u(end,30)}`}
+const bancoTxt=p=>[p.banco&&"Banco "+p.banco,p.agencia&&"agência "+p.agencia,p.conta&&"conta "+p.conta].filter(Boolean).join(", ");
 const declTitle=id=>(DECL[id]&&DECL[id].t)||(LIBDOC(id)||{}).t||"Declaração";
 function declLocal(){const c=cidadeSede(),u=ufSede();return c?`${c}${u?" – "+u:""}`:"____________"}
 function declSign(){const p=P();const pj=p.tipo!=="PF";return{sign:[p.nome||"Nome do representante",pj?[p.cargo||"Representante legal",p.razao,p.cnpj?"CNPJ "+p.cnpj:""].filter(Boolean).join(" – "):(p.cpf?"CPF "+p.cpf:"CPF")]}}
@@ -2607,6 +2684,46 @@ function declBlocks(id){const e=PROC();const ed=procEdital(e);const o=procOrg(e)
   B.push({body:`Manifestamos interesse em ${e?"participar de "+procNome(e):"integrar o cadastro de fornecedores desta instituição"} e colocamo-nos à disposição para enviar documentos complementares, propostas e referências.`});
   B.push({body:`Contato: ${[p.nome,p.telefone,p.email].filter(Boolean).join(" · ")||"_______________"}.`});
   B.push({body:"Atenciosamente,"})}
+ else if(id==="proposta"){const v=parseBRL(e&&e.valor);const pj=p.tipo!=="PF";
+  const desc=isCult()&&has(p.atracao)?`Apresentação artística de ${p.atracao}${p.duracao?", com duração de "+p.duracao:""}${p.integrantes?", com "+p.integrantes+" integrante(s)":""}`:(has(p.atividades)?p.atividades:(e?procNome(e):"_______________"));
+  B.push({body:`${declIntro()}, apresenta a sua proposta para o ${ed}, nas condições abaixo.`});
+  B.push({table:{cols:[["i","Item",1],["d","Descrição",7],["q","Qtd.",1.2],["v","Valor total",2.6]],rows:[["1",desc+(e&&e.data?` – data prevista: ${fmtDate(e.data)}`:""),"1",v?fmtBRL(v):"R$ ________"]]}});
+  B.push({body:`Valor global da proposta: ${v?`${fmtBRL(v)} (${extensoBRL(v)})`:"R$ ______________ (________________________________)"}.`});
+  B.push({body:"Validade da proposta: 60 (sessenta) dias, contados da data de sua apresentação."});
+  B.push({body:`Nos preços propostos estão incluídos todos os custos diretos e indiretos, tributos, encargos sociais e trabalhistas, transporte${isCult()?", hospedagem, alimentação da equipe, cachês dos integrantes":""} e demais despesas necessárias à execução do objeto.`});
+  B.push({body:`Pagamento: por transferência bancária${p.pix?" ou PIX":""}, em conta de titularidade ${pj?"da empresa":"do proponente"}${bancoTxt(p)?" – "+bancoTxt(p):""}${p.pix?" – chave PIX "+p.pix:""}.`});
+  B.push({body:`Contato para esta proposta: ${[p.nome,p.telefone,p.email].filter(Boolean).join(" · ")||"_______________"}.`})}
+ else if(id==="d-equipe"){const rows=fichaRows();
+  B.push({body:`${declIntro()}, DECLARA, para os fins do ${ed} e do art. 67, inciso III, da Lei nº 14.133/2021, que dispõe da equipe técnica, das instalações e dos equipamentos adequados e disponíveis para a execução do objeto, indicados abaixo, e que se compromete a mantê-los durante toda a execução do contrato.`});
+  B.push({label:"Equipe técnica"});
+  B.push({table:{cols:[["n","Nome",5],["f","Função",4],["v","Vínculo",3]],rows:(rows.length?rows:[{nome:"",funcao:""},{nome:"",funcao:""},{nome:"",funcao:""}]).map(r=>[r.nome,r.funcao,""])}});
+  B.push({label:"Equipamentos e estrutura"});
+  B.push({body:"______________________________________________________________________________"});
+  B.push({body:"Declara ainda que qualquer substituição de integrante da equipe será feita por profissional de experiência equivalente ou superior, com comunicação prévia ao contratante."})}
+ else if(id==="d-imagem"){
+  B.push({body:`${declIntro()}, AUTORIZA, de forma gratuita e por prazo indeterminado, ${o?o.nome:"o contratante"} a utilizar ${p.atracao?"o nome da atração "+p.atracao+", ":""}a imagem, a voz e o nome ${p.tipo==="PF"?"do(a) declarante":"dos integrantes"}, captados em fotos, vídeos e áudios relacionados ao ${ed}, para fins de divulgação institucional, cultural e de prestação de contas, em qualquer meio, inclusive internet e redes sociais, sem fins comerciais.`});
+  B.push({body:"A autorização não permite uso que atente contra a honra ou a imagem do(s) autorizado(s), e os créditos serão indicados sempre que possível. Declara ter autorização dos demais integrantes para firmar este termo."})}
+ else if(id==="d-banco"){const pj=p.tipo!=="PF";
+  B.push({body:`${declIntro()}, DECLARA, para os fins do ${ed}, que os pagamentos que lhe forem devidos deverão ser creditados na conta bancária abaixo, de sua titularidade:`});
+  B.push({table:{cols:[["k","Campo",3],["v","Informação",7]],rows:[["Titular",pj?p.razao:p.nome],[pj?"CNPJ":"CPF",pj?p.cnpj:p.cpf],["Banco",p.banco],["Agência",p.agencia],["Conta",p.conta],["Chave PIX",p.pix]].map(([k,x])=>[k,x||""])}});
+  B.push({body:"Declara ainda que a conta informada é de sua titularidade e que comunicará por escrito qualquer alteração desses dados, isentando o contratante de responsabilidade por pagamentos feitos na conta acima antes dessa comunicação."})}
+ else if(id==="d-resid"){
+  B.push({body:`${personIntro()}, DECLARA, para fins de comprovação de residência, sob as penas da lei (Lei nº 7.115/1983), que reside e tem domicílio no endereço acima indicado.`});
+  B.push({body:"O comprovante de endereço anexado está em nome de _________________________________________, que é meu/minha ____________________ (grau de parentesco ou relação)."});
+  B.push({body:"Declaro estar ciente de que a falsidade desta declaração configura crime previsto no art. 299 do Código Penal, sem prejuízo das sanções civis e administrativas cabíveis."})}
+ else if(id==="d-cotas"){
+  B.push({body:`${personIntro()}, DECLARA, para fins de concorrência às vagas reservadas previstas no ${ed}, que se identifica como:`});
+  ["(   ) Pessoa negra (preta ou parda)","(   ) Pessoa indígena","(   ) Pessoa com deficiência","(   ) Outra categoria prevista no edital: ______________________________"].forEach(x=>B.push({body:x}));
+  B.push({body:"Declara estar ciente de que, se for comprovada falsidade nesta declaração, será eliminado(a) do processo ou, se já selecionado(a), terá a seleção anulada e deverá devolver os valores recebidos, sem prejuízo das sanções previstas no art. 299 do Código Penal. Compromete-se a apresentar documentos complementares ou a participar de procedimento de heteroidentificação, se o edital exigir."})}
+ else if(id==="d-coletivo"){const grp=p.atracao||p.fantasia||"_______________";const rows=fichaRows();const n=Math.min(30,Math.max(rows.length,parseInt(p.integrantes)||0,5));
+  B.push({body:`Nós, integrantes do grupo/coletivo ${grp}, declaramos, para os fins do ${ed}, que elegemos ${p.nome||"_______________"}, CPF nº ${p.cpf||"_______________"}, como representante do grupo, com poderes para inscrever o projeto, assinar documentos, receber e dar quitação dos valores e responder pelo grupo perante o contratante.`});
+  B.push({body:"O representante não pode ser servidor do órgão responsável pelo processo, e os integrantes abaixo declaram estar de acordo com esta indicação."});
+  B.push({table:{cols:[["n","Nº",0.8],["nome","Nome completo",5],["cpf","CPF",3],["ass","Assinatura",4.2]],rows:Array.from({length:n},(_,i)=>[String(i+1),(rows[i]&&rows[i].nome)||"","",""])}})}
+ else if(id==="d-exclu"){const an=p.artNome||(p.tipo!=="PJ"?p.nome:"")||"_______________",ac=p.artCpf||(p.tipo!=="PJ"?p.cpf:"")||"_______________";
+  const emp=p.empRazao||(p.tipo!=="PF"?p.razao:"")||"_______________",ec=p.empCnpj||(p.tipo!=="PF"?p.cnpj:"")||"_______________";
+  B.push({body:`${an}${p.artNac?", "+p.artNac:""}${p.artProf?", "+p.artProf:""}${p.artEc?", "+p.artEc:""}, portador(a) do CPF nº ${ac}${p.artRg?" e do RG nº "+p.artRg:""}${p.artEnd?", residente em "+p.artEnd:""}, ${p.atracao?"responsável pela atração "+p.atracao+", ":""}DECLARA, para os fins do ${ed}, que ${emp}, inscrita no CNPJ sob o nº ${ec}${p.empSede?", com sede em "+p.empSede:""}${p.empRep?", representada por "+p.empRep:""}, é a sua empresária exclusiva, com poderes para negociar, contratar e receber os valores de suas apresentações artísticas.`});
+  B.push({body:"A exclusividade é permanente e contínua e não se restringe a evento, local ou data específicos, nos termos do art. 74, inciso II e § 2º, da Lei nº 14.133/2021, e está formalizada em contrato de representação anexo."});
+  B.push({right:`${declLocal()}, ${dataExtenso()}.`});B.push({sign:[an,"Artista – CPF "+ac]});B.push({sign:[p.empRep||"Representante da empresária",emp+(ec&&!/^_+$/.test(ec)?" – CNPJ "+ec:"")]});return B}
  else{const D=DECL[id];B.push({body:`${declIntro()}, ${D.txt(ed)}`});if(id!=="d-conf")B.push({body:"Por ser expressão da verdade, firma a presente declaração."})}
  B.push({right:`${declLocal()}, ${dataExtenso()}.`});B.push(declSign());return B}
 const declSub=()=>{const e=PROC();return e?cap1(procEdital(e)):""};
@@ -2619,13 +2736,13 @@ async function declAttach(id){const blob=await declPdf(id);await addFiles(id,[ne
 function renderGenForms(){const box=$("genForms");const fm=isFmac();$("fmacForms").classList.toggle("hide",!fm);box.classList.toggle("hide",fm);if(fm)return;
  const e=PROC();if(!e){box.innerHTML=noProcCard("formulários e declarações");bindNoProc(box);return}
  const t=P().tipo||"PF";const inProc=new Set(docsFor().map(d=>d.id));
- const rows=DECL_GEN.map(LIBDOC).filter(d=>d&&d.for.includes(t));const req=rows.filter(d=>inProc.has(d.id)),other=rows.filter(d=>!inProc.has(d.id));
+ const rows=DECL_GEN.map(LIBDOC).filter(d=>d&&d.for.includes(t)&&(!d.cult||isCult()||inProc.has(d.id)));const req=rows.filter(d=>inProc.has(d.id)),other=rows.filter(d=>!inProc.has(d.id));
  const item=d=>{const st=status(Object.assign(Object.create(d),{opt:!inProc.has(d.id)}));const[sc,si]=stIcon(st.c);return`<div class="item"><span class="st ${sc}">${si}</span><div><div class="t">${esc(d.t)}${inProc.has(d.id)?"":` <span class="badge b-mute">extra</span>`}</div><div class="d">${esc(d.d)}</div></div>
   <div class="acts"><span class="badge ${st.c}">${st.t}</span><button class="btn sm outline c-blue" data-dw="${d.id}">${ic("word","sm")}Word</button><button class="btn sm outline c-red" data-dp="${d.id}">${ic("pdf","sm")}PDF</button><button class="btn sm primary" data-da="${d.id}">${ic("check","sm")}Gerar e anexar</button>${inProc.has(d.id)?"":`<button class="btn sm ghost" data-dadd="${d.id}" title="Incluir no checklist deste processo">${ic("plus","sm")}Exigir</button>`}</div></div>`};
- box.innerHTML=`<div class="card"><div class="card-h"><div class="ic c-violet">${ic("file")}</div><div><h2>Declarações deste processo</h2><p>Preenchidas com os dados da empresa e o nome do processo, no papel timbrado. Baixe em Word para ajustar ou gere o PDF e anexe direto no checklist.</p></div>
+ box.innerHTML=`<div class="card"><div class="card-h"><div class="ic c-violet">${ic("file")}</div><div><h2>Declarações e documentos deste processo</h2><p>Declarações, proposta de preços e cartas preenchidas com os dados da empresa e o nome do processo, no papel timbrado. Baixe em Word para ajustar ou gere o PDF e anexe direto no checklist.</p></div>
   <div class="act"><button class="btn sm outline c-red" id="declAll">${ic("pdf","sm")}Todas em um PDF</button></div></div>
   ${req.length?`<div class="list" style="margin:0">${req.map(item).join("")}</div>`:`<div class="notice info">${ic("info")}<div>O checklist deste processo não pede declarações. Se o edital pedir, use as opções abaixo ou <a href="#documentos">edite o checklist</a>.</div></div>`}</div>
-  <div class="card"><div class="card-h"><div class="ic c-slate">${ic("layers")}</div><div><h2>Outros modelos disponíveis</h2><p>Use se o edital ou a empresa contratante pedir.</p></div></div><div class="list" style="margin:0">${other.map(item).join("")||`<div class="item"><div class="muted">Todos os modelos já estão no checklist.</div></div>`}</div></div>
+  <div class="card"><div class="card-h"><div class="ic c-slate">${ic("layers")}</div><div><h2>Outros modelos disponíveis</h2><p>Documentos que prefeituras, órgãos e empresas privadas costumam pedir. Use se o edital ou o contratante pedir.</p></div></div><div class="list" style="margin:0">${other.map(item).join("")||`<div class="item"><div class="muted">Todos os modelos já estão no checklist.</div></div>`}</div></div>
   <div class="card"><div class="card-h"><div class="ic c-pink">${ic("pen")}</div><div><h2>Como assinar</h2><p>Assinatura digital gratuita pelo gov.br, válida em todo o país.</p></div></div>
   <ol class="howto"><li>Clique em <b>PDF</b> (ou em <b>Todas em um PDF</b> para assinar de uma vez).</li><li>Acesse <a href="https://assinador.iti.br" target="_blank" rel="noopener">assinador.iti.br</a> e entre com sua conta gov.br (nível prata ou ouro).</li><li>Assine, baixe o arquivo assinado e anexe no item correspondente em <a href="#documentos">Checklist de documentos</a>.</li></ol></div>`;
  const run=(b,fn)=>tplRun(b,fn);
