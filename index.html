@@ -1467,7 +1467,9 @@ async function loadProfile(){mem.perfil={};mem.docs={};let pm={};const pre=prof.
 
 // ---------- Utils ----------
 const $=id=>document.getElementById(id);
-function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
+function toast(m,act){const t=$("toast");t.textContent=m;t.style.pointerEvents=act?"auto":"";
+ if(act){const b=document.createElement("button");b.type="button";b.textContent=act.label;b.style.cssText="margin-left:14px;background:none;border:0;color:inherit;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:0";b.onclick=()=>{t.classList.remove("on");t.style.pointerEvents="";act.fn()};t.appendChild(b)}
+ t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove("on");t.style.pointerEvents=""},act?7000:2600)}
 const P=()=>mem.perfil;
 const docsFor=()=>v4DocsFor();
 const fmtDate=s=>{if(!s)return"";const[y,m,d]=s.split("-");return`${d}/${m}/${y}`};
@@ -1865,19 +1867,26 @@ async function renderInicio(){const s=lastStats||await stats();const p=P();const
 
 // ---------- DOCUMENTOS ----------
 function stIcon(c){return c==="b-ok"?["ok",ic("check","sm")]:c==="b-warn"?["warn",ic("clock","sm")]:c==="b-bad"?["bad",ic("alert","sm")]:["mute",ic("minus","sm")]}
-async function addFiles(id,files){const sl=SIG_SLOTS.find(x=>x.slot===id);if(sl){return openImport(files,sl.defs.length===1?sl.defs[0]:null)}
-const rec=mem.docs[id]||{files:[]};const slot=SIG_SLOTS.find(x=>x.slot===id);for(const f of files){let docs;if(slot&&typeof pdfMarker==="function"){const ins=await pdfMarker(f);if(ins)docs=slot.defs.filter(x=>ins.includes(x))}rec.files.push({name:f.name,type:f.type,blob:f.slice(0,f.size,f.type),docs})}
- try{await put("docs",id,rec);toast(`${files.length} arquivo(s) anexado(s)`)}catch(e){mem.docs[id]=rec;toast("Arquivo grande demais para salvar; fica só nesta sessão")}renderAll()}
+let lastReplaced=null;
+async function undoReplace(){const u=lastReplaced;if(!u)return;lastReplaced=null;try{await put("docs",u.id,u.rec)}catch(e){mem.docs[u.id]=u.rec}if(u.id==="fotos"||u.id==="port")ppPhotosSoon();renderAll();toast("Arquivo anterior restaurado")}
+async function addFiles(id,files,mode){const sl=SIG_SLOTS.find(x=>x.slot===id);if(sl){return openImport(files,sl.defs.length===1?sl.defs[0]:null)}
+const old=mem.docs[id];const hadFiles=!!(old&&old.files&&old.files.length);const replace=hadFiles&&mode!=="add";
+ if(replace)lastReplaced={id,rec:{...old,files:old.files.slice()}};
+ const rec=replace?{...old,files:[]}:(old||{files:[]});if(!rec.files)rec.files=[];
+ const dd=DOCS.find(x=>x.id===id);const clearDates=replace&&dd&&dd.cert&&(rec.emissao||rec.validade);if(clearDates){delete rec.emissao;delete rec.validade}
+ const slot=SIG_SLOTS.find(x=>x.slot===id);for(const f of files){let docs;if(slot&&typeof pdfMarker==="function"){const ins=await pdfMarker(f);if(ins)docs=slot.defs.filter(x=>ins.includes(x))}rec.files.push({name:f.name,type:f.type,blob:f.slice(0,f.size,f.type),docs})}
+ try{await put("docs",id,rec);if(replace)toast(clearDates?"Documento substituído. Informe a emissão e a validade do novo":"Documento substituído pelo novo arquivo",{label:"Desfazer",fn:undoReplace});else toast(`${files.length} arquivo(s) anexado(s)`)}catch(e){mem.docs[id]=rec;toast("Arquivo grande demais para salvar; fica só nesta sessão")}renderAll()}
+const MULTI_DOCS=["atestado","cache","fotos","refs","curr","port","certif"];
 function renderDocs(){renderDocHead();const list=docsView();const groups=[];list.forEach(d=>{let g=groups.find(x=>x.g===d.g);if(!g){g={g:d.g,items:[]};groups.push(g)}g.items.push(d)});
  const s=docsStat();$("prog").style.width=Math.round(s.pct*100)+"%";$("prog-txt").textContent=`${s.ok} de ${s.tot} documentos obrigatórios prontos`;
  $("doclist").innerHTML=groups.map(G=>{const done=G.items.filter(d=>status(d).c==="b-ok").length;
   const GI={"Identificação":["user","c-blue"],"Empresa":["building","c-violet"],"Certidões":["shield","c-teal"],"Qualificação técnica":["mic","c-pink"],"Formulários assinados":["pen","c-violet"],"Se for o caso":["hand","c-amber"],"Declarações":["pen","c-violet"],"Econômico-financeira":["bank","c-green"],"Proposta":["tag","c-orange"],"Exigências específicas":["list","c-blue"]}[G.g]||["folder","c-amber"];
   return `<div class="list"><div class="list-h"><span class="gi ${GI[1]}">${ic(GI[0],"sm")}</span>${esc(G.g)}${G.g==="Qualificação técnica"&&isCult()?`<button class="btn sm soft c-pink" data-team style="margin-left:8px" title="Cadastrar várias pessoas de uma vez na ficha técnica e nos currículos">${ic("user","sm")}Importar equipe</button>`:""}${G.g==="Formulários assinados"?`<a class="btn sm soft c-pink" href="#formularios" style="margin-left:8px">${ic("file","sm")}Gerar formulários</a>`:""}<span class="count">${done}/${G.items.length}</span></div>${G.items.map(d=>{const st=status(d);const[sc,si]=stIcon(st.c);const rec=mem.docs[d.id]||{};
    return `<div class="item" data-drop="${d.id}"><span class="st ${sc}">${si}</span><div><div class="t">${esc(d.t)}</div>${d.d?`<div class="d">${esc(d.d)}</div>`:""}</div>
-   <div class="acts"><span class="badge ${st.c}">${st.t}</span>${d.link?`<a class="btn sm soft c-blue" href="${d.link}" target="_blank" rel="noopener">${ic("ext","sm")}${d.lk||"Emitir"}</a>`:""}${PP_DOC[d.id]?`<button class="btn sm soft c-violet" data-ppo="${PP_DOC[d.id]}" title="Montar no Portfólio Pro e anexar aqui">${ic("palette","sm")}Portfólio Pro</button>`:""}${d.gen?`<button class="btn sm soft c-teal" data-gen="${d.gen}" title="Monta a declaração com seus dados e anexa aqui">${ic("spark","sm")}Gerar</button>`:""}${TPL[d.id]&&(isCult()||!d.cult)?`<button class="btn sm soft c-pink" data-tpl="${d.id}" title="Preencher um modelo pronto ou baixar em Word">${ic("edit","sm")}Modelo</button>`:""}<label class="btn sm primary" style="margin:0">${ic("clip","sm")}Anexar<input type="file" multiple data-id="${d.id}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.webp"></label></div>
+   <div class="acts"><span class="badge ${st.c}">${st.t}</span>${d.link?`<a class="btn sm soft c-blue" href="${d.link}" target="_blank" rel="noopener">${ic("ext","sm")}${d.lk||"Emitir"}</a>`:""}${PP_DOC[d.id]?`<button class="btn sm soft c-violet" data-ppo="${PP_DOC[d.id]}" title="Montar no Portfólio Pro e anexar aqui">${ic("palette","sm")}Portfólio Pro</button>`:""}${d.gen?`<button class="btn sm soft c-teal" data-gen="${d.gen}" title="Monta a declaração com seus dados e anexa aqui">${ic("spark","sm")}Gerar</button>`:""}${TPL[d.id]&&(isCult()||!d.cult)?`<button class="btn sm soft c-pink" data-tpl="${d.id}" title="Preencher um modelo pronto ou baixar em Word">${ic("edit","sm")}Modelo</button>`:""}${(rec.files||[]).length&&MULTI_DOCS.includes(d.id)?`<label class="btn sm soft c-blue" style="margin:0" title="Adiciona sem apagar os arquivos já anexados">${ic("plus","sm")}Adicionar<input type="file" multiple data-id="${d.id}" data-add="1" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.webp"></label>`:""}<label class="btn sm primary" style="margin:0" title="${(rec.files||[]).length?"Troca o arquivo anexado pelo novo (dá para desfazer)":"Anexar arquivo"}">${ic("clip","sm")}${(rec.files||[]).length?"Substituir":"Anexar"}<input type="file" multiple data-id="${d.id}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.webp"></label></div>
    ${(rec.files||[]).length||d.cert?`<div class="more">${(rec.files||[]).map((f,i)=>`<span class="file">${ic("file","sm")}<span title="${esc(f.name)}">${esc(f.name)}</span><button title="Remover" data-rm="${d.id}" data-i="${i}">${ic("x","sm")}</button></span>`).join("")}
    ${d.cert?`<div class="dates"><div class="f"><label>Emissão</label><input type="date" data-em="${d.id}" value="${rec.emissao||""}"></div><div class="f"><label>Válida até</label><input type="date" data-va="${d.id}" value="${rec.validade||""}"></div></div>`:""}</div>`:""}</div>`}).join("")}</div>`}).join("");
- document.querySelectorAll("#doclist input[type=file]").forEach(inp=>inp.onchange=()=>addFiles(inp.dataset.id,[...inp.files]));
+ document.querySelectorAll("#doclist input[type=file]").forEach(inp=>inp.onchange=()=>{const fs=[...inp.files];inp.value="";if(fs.length)addFiles(inp.dataset.id,fs,inp.dataset.add?"add":"")});
  document.querySelectorAll("#doclist [data-tpl]").forEach(b=>b.onclick=()=>openTpl(b.dataset.tpl));
  document.querySelectorAll("#doclist [data-gen]").forEach(b=>b.onclick=()=>tplRun(b,()=>declAttach(b.dataset.gen)));
  document.querySelectorAll("#doclist [data-team]").forEach(b=>b.onclick=openTeam);
@@ -2145,7 +2154,7 @@ async function ppPhotos(manual){const b=ppB();if(!b||!b.syncPhotos){if(manual)to
  try{const g=ppPhotoGroups();const r=await b.syncPhotos(g,prof.active);const tot=g.reduce((a,x)=>a+x.items.length,0);
   if(manual)toast(tot?`Fotos no Portfólio Pro: ${r.add} nova(s)${r.rem?`, ${r.rem} removida(s)`:""} · ${tot} no total`:"Nenhuma foto cadastrada em Documentos (Fotos ou Portfólio)");else if(r.add||r.rem)toast(`Portfólio Pro: ${r.add} foto(s) nova(s) recebida(s)`)}catch(e){if(manual)toast("Erro ao enviar fotos: "+e.message)}}
 let ppPhT;const ppPhotosSoon=()=>{if(!pp.ready)return;clearTimeout(ppPhT);ppPhT=setTimeout(()=>ppPhotos(false),1500)};
-{const _af=addFiles;addFiles=async(id,fs)=>{const r=await _af(id,fs);if(id==="fotos"||id==="port")ppPhotosSoon();return r}}
+{const _af=addFiles;addFiles=async(id,fs,...rest)=>{const r=await _af(id,fs,...rest);if(id==="fotos"||id==="port")ppPhotosSoon();return r}}
 {const _ts=tplSave;tplSave=imgs=>{_ts(imgs);if(imgs&&(tpl.id==="fotos"||tpl.id==="port"))ppPhotosSoon()}}
 $("ppPhotos").onclick=()=>{if(!pp.ready){ppOpen();setTimeout(function w(){pp.ready?ppPhotos(true):setTimeout(w,500)},500)}else ppPhotos(true)};
 
